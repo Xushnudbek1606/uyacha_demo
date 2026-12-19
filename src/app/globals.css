@@ -1,0 +1,51 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    background-color: #F2F7F6;
+    color: #17302D;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-nunito), sans-serif;
+  }
+}
+
+@keyframes floatWatermark {
+  0% {
+    top: 10%;
+    left: 8%;
+  }
+  25% {
+    top: 68%;
+    left: 52%;
+  }
+  50% {
+    top: 22%;
+    left: 58%;
+  }
+  75% {
+    top: 72%;
+    left: 12%;
+  }
+  100% {
+    top: 10%;
+    left: 8%;
+  }
+}
+
+.animate-watermark {
+  animation: floatWatermark 16s linear infinite;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+  }
+}

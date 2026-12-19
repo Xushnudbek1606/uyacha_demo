@@ -1,0 +1,559 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Organization {
+  id                     String   @id @default(cuid())
+  name                   String
+  phone                  String
+  address                String
+  inn                    String   @default("309812456")
+  bankAccount            String   @default("20208000905412345001")
+  mfo                    String   @default("01095")
+  bankName               String   @default("Kapitalbank ATB Toshkent sh. filiali")
+  workingDaysPerMonth    Int      @default(22)
+  workingDaysJson        String   @default("[\"Dushanba\",\"Seshanba\",\"Chorshanba\",\"Payshanba\",\"Juma\",\"Shanba\"]")
+  mealTypesJson          String   @default("[\"Nonushta\",\"Tushlik\",\"Poldnik\",\"Kechki ovqat\"]")
+  excusedMode            String   @default("DAILY_RATE") // DAILY_RATE | FIXED_PERCENT
+  excusedPercentPerDay   Float    @default(4.5)
+  minConsecutiveExcused  Int      @default(1)
+  maxMonthlyReductionPct Float    @default(50)
+  docRequiredAfterDays   Int      @default(3)
+  incomeTaxRate          Float    @default(12)
+  socialTaxRate          Float    @default(12)
+  taxRegime              String   @default("TURNOVER") // TURNOVER | VAT_PROFIT
+  turnoverTaxRate        Float    @default(4)
+  vatRate                Float    @default(12)
+  profitTaxRate          Float    @default(15)
+  taxDueDatesJson        String   @default("[{\"title\":\"Aylanmadan olinadigan soliq (4-chorak)\",\"dueDate\":\"15.01.2027\",\"status\":\"Kutilmoqda\"},{\"title\":\"JShODS va Ijtimoiy soliq (Dekabr)\",\"dueDate\":\"15.01.2027\",\"status\":\"Kutilmoqda\"},{\"title\":\"Mol-mulk va yer solig'i bo'nak to'lovi\",\"dueDate\":\"10.01.2027\",\"status\":\"Tayyorlanmoqda\"}]")
+  expiryAlertDays        Int      @default(7)
+  videoRetentionDays     Int      @default(60)
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+
+  branches Branch[]
+  users    User[]
+  groups   Group[]
+}
+
+model Branch {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  name           String
+  address        String
+  phone          String
+  isMain         Boolean      @default(false)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  groups Group[]
+
+  @@index([organizationId])
+}
+
+model User {
+  id                 String       @id @default(cuid())
+  organizationId     String
+  organization       Organization @relation(fields: [organizationId], references: [id])
+  branchId           String?
+  name               String
+  phone              String       @unique
+  email              String?
+  passwordHash       String
+  role               String // DIRECTOR | ACCOUNTANT | STOREKEEPER | COOK | TEACHER | CLUB_TEACHER | PARENT
+  mustChangePassword Boolean      @default(false)
+  activeSessions     Int          @default(1)
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+
+  parentLinks ParentChild[]
+
+  @@index([organizationId, role])
+}
+
+model Group {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  branchId       String
+  branch         Branch       @relation(fields: [branchId], references: [id])
+  name           String
+  ageRange       String
+  capacity       Int          @default(20)
+  teacherUserId  String?
+  teacherName    String
+  roomName       String
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  children Child[]
+
+  @@index([organizationId, branchId])
+}
+
+model Tariff {
+  id             String   @id @default(cuid())
+  organizationId String
+  name           String
+  monthlyAmount  Int
+  description    String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  children Child[]
+
+  @@index([organizationId])
+}
+
+model DiscountType {
+  id             String   @id @default(cuid())
+  organizationId String
+  name           String
+  kind           String // PERCENT | FIXED
+  value          Float
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  children Child[]
+
+  @@index([organizationId])
+}
+
+model Child {
+  id               String        @id @default(cuid())
+  organizationId   String
+  branchId         String
+  groupId          String
+  group            Group         @relation(fields: [groupId], references: [id])
+  tariffId         String
+  tariff           Tariff        @relation(fields: [tariffId], references: [id])
+  discountTypeId   String?
+  discountType     DiscountType? @relation(fields: [discountTypeId], references: [id])
+  customDiscount   Int           @default(0)
+  fullName         String
+  birthDate        String // DD.MM.YYYY
+  enrolledDate     String // DD.MM.YYYY
+  status           String        @default("ACTIVE") // ACTIVE | LEFT
+  allergiesJson    String        @default("[]")
+  videoConsent     Boolean       @default(true)
+  videoConsentDate String?
+  notes            String?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  parents         ParentChild[]
+  charges         MonthlyCharge[]
+  payments        Payment[]
+  attendances     ChildAttendance[]
+  absenceNotices  AbsenceNotice[]
+  clubEnrollments ClubEnrollment[]
+
+  @@index([organizationId, groupId])
+}
+
+model ParentChild {
+  id             String @id @default(cuid())
+  organizationId String
+  parentUserId   String
+  parent         User   @relation(fields: [parentUserId], references: [id])
+  childId        String
+  child          Child  @relation(fields: [childId], references: [id])
+  relation       String @default("Ota-ona")
+
+  @@unique([parentUserId, childId])
+  @@index([organizationId])
+}
+
+model MonthlyCharge {
+  id               String   @id @default(cuid())
+  organizationId   String
+  childId          String
+  child            Child    @relation(fields: [childId], references: [id])
+  month            String // YYYY-MM
+  tariffAmount     Int
+  discountAmount   Int
+  excusedDaysCount Int      @default(0)
+  excusedReduction Int      @default(0)
+  clubFeesAmount   Int      @default(0)
+  totalAmount      Int
+  linesJson        String // [{label, amount}]
+  dueDate          String // DD.MM.YYYY
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@unique([childId, month])
+  @@index([organizationId, month])
+}
+
+model Payment {
+  id             String   @id @default(cuid())
+  organizationId String
+  childId        String
+  child          Child    @relation(fields: [childId], references: [id])
+  month          String // YYYY-MM
+  amount         Int
+  date           String // YYYY-MM-DD
+  method         String // CASH | CARD | BANK | CLICK | PAYME
+  comment        String?
+  recordedByName String
+  createdAt      DateTime @default(now())
+
+  @@index([organizationId, childId])
+}
+
+model ChildAttendance {
+  id             String   @id @default(cuid())
+  organizationId String
+  childId        String
+  child          Child    @relation(fields: [childId], references: [id])
+  groupId        String
+  date           String // YYYY-MM-DD
+  status         String // PRESENT | LATE | EXCUSED | UNEXCUSED
+  arrivalTime    String?
+  reason         String? // ILLNESS | FAMILY | VACATION | OTHER
+  note           String?
+  hasDoc         Boolean  @default(false)
+  markedByName   String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@unique([childId, date])
+  @@index([organizationId, date, groupId])
+}
+
+model AbsenceNotice {
+  id             String   @id @default(cuid())
+  organizationId String
+  childId        String
+  child          Child    @relation(fields: [childId], references: [id])
+  parentUserId   String
+  parentName     String
+  startDate      String // YYYY-MM-DD
+  endDate        String // YYYY-MM-DD
+  reason         String
+  comment        String?
+  hasPhoto       Boolean  @default(false)
+  status         String   @default("PENDING") // PENDING | CONFIRMED | REJECTED
+  reviewedByName String?
+  createdAt      DateTime @default(now())
+
+  @@index([organizationId, status])
+}
+
+model Employee {
+  id             String   @id @default(cuid())
+  organizationId String
+  branchId       String
+  userId         String?
+  fullName       String
+  position       String
+  phone          String
+  hireDate       String
+  payType        String   @default("MONTHLY") // MONTHLY | DAILY | HOURLY
+  baseRate       Int
+  workingHours   String   @default("08:00 - 18:00")
+  groupName      String?
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  attendances  StaffAttendance[]
+  payrollItems PayrollItem[]
+
+  @@index([organizationId])
+}
+
+model StaffAttendance {
+  id             String   @id @default(cuid())
+  organizationId String
+  employeeId     String
+  employee       Employee @relation(fields: [employeeId], references: [id])
+  date           String // YYYY-MM-DD
+  status         String // PRESENT | LATE | ABSENT
+  arrivalTime    String?
+  hoursWorked    Float    @default(8)
+  createdAt      DateTime @default(now())
+
+  @@unique([employeeId, date])
+  @@index([organizationId, date])
+}
+
+model PayrollRun {
+  id             String        @id @default(cuid())
+  organizationId String
+  month          String // YYYY-MM
+  workingDays    Int
+  status         String        @default("DRAFT") // DRAFT | PAID
+  paidAt         String?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  items          PayrollItem[]
+
+  @@unique([organizationId, month])
+}
+
+model PayrollItem {
+  id             String     @id @default(cuid())
+  organizationId String
+  payrollRunId   String
+  payrollRun     PayrollRun @relation(fields: [payrollRunId], references: [id], onDelete: Cascade)
+  employeeId     String
+  employee       Employee   @relation(fields: [employeeId], references: [id])
+  daysWorked     Int
+  hoursWorked    Float      @default(0)
+  baseCalculated Int
+  bonus          Int        @default(0)
+  penalty        Int        @default(0)
+  advance        Int        @default(0)
+  gross          Int
+  incomeTax      Int
+  netToHand      Int
+  socialTax      Int
+
+  @@index([organizationId, payrollRunId])
+}
+
+model FinanceTransaction {
+  id             String   @id @default(cuid())
+  organizationId String
+  branchId       String
+  type           String // INCOME | EXPENSE
+  category       String
+  amount         Int
+  date           String // YYYY-MM-DD
+  method         String // CASH | BANK
+  comment        String
+  receiptRef     String?
+  isReversal     Boolean  @default(false)
+  reversedTxId   String?
+  createdByName  String
+  createdAt      DateTime @default(now())
+
+  @@index([organizationId, date, type])
+}
+
+model AuditLog {
+  id             String   @id @default(cuid())
+  organizationId String
+  module         String // FINANCE | ATTENDANCE | INVENTORY | PAYROLL | SETTINGS
+  actorName      String
+  action         String
+  details        String
+  createdAt      DateTime @default(now())
+
+  @@index([organizationId, module])
+}
+
+model FoodItem {
+  id             String         @id @default(cuid())
+  organizationId String
+  name           String
+  unit           String // kg | l | dona
+  minLevel       Float
+  category       String
+  createdAt      DateTime       @default(now())
+  batches        FoodBatch[]
+  movements      FoodMovement[]
+
+  @@index([organizationId])
+}
+
+model FoodBatch {
+  id             String   @id @default(cuid())
+  organizationId String
+  foodItemId     String
+  foodItem       FoodItem @relation(fields: [foodItemId], references: [id])
+  dateIn         String // YYYY-MM-DD
+  initialQty     Float
+  remainingQty   Float
+  unitPrice      Int
+  supplier       String
+  expiryDate     String // YYYY-MM-DD
+  createdAt      DateTime @default(now())
+
+  @@index([organizationId, foodItemId])
+}
+
+model FoodMovement {
+  id             String   @id @default(cuid())
+  organizationId String
+  foodItemId     String
+  foodItem       FoodItem @relation(fields: [foodItemId], references: [id])
+  type           String // IN | OUT
+  date           String // YYYY-MM-DD
+  quantity       Float
+  totalCost      Int
+  reason         String // PURCHASE | DAILY_MEALS | SPOILED | OTHER
+  supplier       String?
+  recordedByName String
+  createdAt      DateTime @default(now())
+
+  @@index([organizationId, date])
+}
+
+model AssetItem {
+  id             String   @id @default(cuid())
+  organizationId String
+  branchId       String
+  name           String
+  roomOrGroup    String
+  expectedQty    Int
+  countedQty     Int
+  condition      String // NEW | GOOD | WORN | BROKEN
+  writeOffNote   String?
+  updatedAt      DateTime @updatedAt
+
+  @@index([organizationId])
+}
+
+model Club {
+  id             String           @id @default(cuid())
+  organizationId String
+  name           String
+  description    String
+  teacherUserId  String?
+  teacherName    String
+  schedule       String
+  monthlyPrice   Int
+  capacity       Int
+  ageRange       String
+  isActive       Boolean          @default(true)
+  enrollments    ClubEnrollment[]
+
+  @@index([organizationId])
+}
+
+model ClubEnrollment {
+  id             String   @id @default(cuid())
+  organizationId String
+  clubId         String
+  club           Club     @relation(fields: [clubId], references: [id])
+  childId        String
+  child          Child    @relation(fields: [childId], references: [id])
+  status         String   @default("ACTIVE") // PENDING | ACTIVE | LEAVE_NEXT_MONTH | REJECTED
+  startMonth     String // YYYY-MM
+  createdAt      DateTime @default(now())
+
+  @@unique([clubId, childId])
+  @@index([organizationId])
+}
+
+model ClubAttendance {
+  id             String @id @default(cuid())
+  organizationId String
+  clubId         String
+  childId        String
+  date           String // YYYY-MM-DD
+  status         String // PRESENT | ABSENT
+
+  @@unique([clubId, childId, date])
+  @@index([organizationId, clubId])
+}
+
+model Dish {
+  id             String @id @default(cuid())
+  organizationId String
+  name           String
+  description    String
+  mealType       String
+  allergensJson  String @default("[]")
+  calories       Int    @default(240)
+
+  @@index([organizationId])
+}
+
+model WeeklyMenu {
+  id             String   @id @default(cuid())
+  organizationId String
+  weekStart      String // YYYY-MM-DD
+  title          String
+  isPublished    Boolean  @default(false)
+  cellsJson      String // { [day]: { [mealType]: dishId[] } }
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@unique([organizationId, weekStart])
+}
+
+model ChatMessage {
+  id             String   @id @default(cuid())
+  organizationId String
+  childId        String
+  senderUserId   String
+  senderName     String
+  senderRole     String
+  text           String
+  attachmentUrl  String?
+  isEdited       Boolean  @default(false)
+  isFlagged      Boolean  @default(false)
+  flagReason     String?
+  isReadByParent Boolean  @default(false)
+  isReadByStaff  Boolean  @default(false)
+  createdAt      DateTime @default(now())
+
+  @@index([organizationId, childId])
+}
+
+model Announcement {
+  id             String   @id @default(cuid())
+  organizationId String
+  groupId        String?
+  groupName      String?
+  authorName     String
+  authorRole     String
+  title          String
+  body           String
+  createdAt      DateTime @default(now())
+
+  @@index([organizationId])
+}
+
+model VideoClip {
+  id                   String         @id @default(cuid())
+  organizationId       String
+  groupId              String?
+  groupName            String?
+  targetChildIdsJson   String         @default("[]")
+  title                String
+  description          String
+  videoUrl             String
+  thumbnailColor       String         @default("#1E5B54")
+  durationSec          Int            @default(45)
+  uploadedByName       String
+  expiresAt            String
+  hasNonConsentWarning Boolean        @default(false)
+  createdAt            DateTime       @default(now())
+  viewLogs             VideoViewLog[]
+
+  @@index([organizationId])
+}
+
+model VideoViewLog {
+  id             String    @id @default(cuid())
+  organizationId String
+  videoId        String
+  video          VideoClip @relation(fields: [videoId], references: [id], onDelete: Cascade)
+  viewerUserId   String
+  viewerName     String
+  viewerPhone    String
+  watchedSeconds Int
+  watchedAt      DateTime  @default(now())
+
+  @@index([organizationId, videoId])
+}
+
+model Lead {
+  id               String   @id @default(cuid())
+  name             String
+  kindergartenName String
+  phone            String
+  note             String?
+  status           String   @default("YANGI")
+  createdAt        DateTime @default(now())
+}

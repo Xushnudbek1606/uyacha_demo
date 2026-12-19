@@ -1,0 +1,17 @@
+{
+  "name": "Uyacha — Xususiy bog'cha boshqaruvi va ota-onalar portali",
+  "short_name": "Uyacha",
+  "description": "Bog'cha moliyasi, davomat, menyu, to'garaklar va ota-onalar portali bir joyda",
+  "start_url": "/portal",
+  "display": "standalone",
+  "background_color": "#F2F7F6",
+  "theme_color": "#1E5B54",
+  "icons": [
+    {
+      "src": "/logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

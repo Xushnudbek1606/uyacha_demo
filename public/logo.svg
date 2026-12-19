@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
+  <rect width="120" height="120" rx="28" fill="#F2F7F6"/>
+  <!-- Three rising rounded bars (yellow -> amber -> orange) -->
+  <rect x="33" y="44" width="14" height="28" rx="7" fill="#F7C766"/>
+  <rect x="53" y="32" width="14" height="40" rx="7" fill="#F4B23E"/>
+  <rect x="73" y="20" width="14" height="52" rx="7" fill="#E8833A"/>
+  <!-- Bowl / Nest (deep teal) -->
+  <path d="M18 68C18 64.6863 20.6863 62 24 62H96C99.3137 62 102 64.6863 102 68C102 86.7777 83.196 100 60 100C36.804 100 18 86.7777 18 68Z" fill="#1E5B54"/>
+  <path d="M28 74C36 82 47 86 60 86C73 86 84 82 92 74" stroke="#F7C766" stroke-width="4" stroke-linecap="round" opacity="0.45"/>
+</svg>
