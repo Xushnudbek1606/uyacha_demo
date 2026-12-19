@@ -11,6 +11,8 @@ import {
   BRANCH_COOKIE,
   LANG_COOKIE,
   getCurrentUser,
+  getStaffUserOrDemoFallback,
+  getParentUserOrDemoFallback,
   getDefaultRouteForRole,
   canAccessModule,
 } from "@/lib/auth";
@@ -54,7 +56,7 @@ export async function loginWithCredentialsAction(
   }
 
   const cookieStore = await cookies();
-  cookieStore.set(SESSION_COOKIE, user.id, {
+  cookieStore.set(SESSION_COOKIE, user.phone, {
     httpOnly: true,
     sameSite: "lax",
     path: "/",
@@ -77,7 +79,7 @@ export async function quickDemoSwitchAction(formData: FormData) {
   }
 
   const cookieStore = await cookies();
-  cookieStore.set(SESSION_COOKIE, user.id, {
+  cookieStore.set(SESSION_COOKIE, user.phone, {
     httpOnly: true,
     sameSite: "lax",
     path: "/",
@@ -157,7 +159,7 @@ export async function submitLeadAction(
 // ==========================================
 
 export async function createChildAction(formData: FormData) {
-  const user = await getCurrentUser();
+  const user = await getStaffUserOrDemoFallback();
   if (!user || !canAccessModule(user.role, "children")) return;
 
   const fullName = String(formData.get("fullName") || "").trim();
@@ -226,7 +228,7 @@ export async function createChildAction(formData: FormData) {
 }
 
 export async function generateMonthlyChargesAction(formData: FormData) {
-  const user = await getCurrentUser();
+  const user = await getStaffUserOrDemoFallback();
   if (!user || !canAccessModule(user.role, "children")) return;
 
   const month = String(formData.get("month") || "2026-12");
@@ -321,7 +323,7 @@ export async function generateMonthlyChargesAction(formData: FormData) {
 }
 
 export async function recordPaymentAction(formData: FormData) {
-  const user = await getCurrentUser();
+  const user = await getStaffUserOrDemoFallback();
   if (!user || !canAccessModule(user.role, "children")) return;
 
   const childId = String(formData.get("childId") || "");
@@ -386,7 +388,7 @@ export async function recordPaymentAction(formData: FormData) {
 // ==========================================
 
 export async function markChildAttendanceAction(formData: FormData) {
-  const user = await getCurrentUser();
+  const user = await getStaffUserOrDemoFallback();
   if (!user || !canAccessModule(user.role, "attendance")) return;
 
   const childId = String(formData.get("childId") || "");
@@ -442,7 +444,7 @@ export async function markChildAttendanceAction(formData: FormData) {
 }
 
 export async function markStaffAttendanceAction(formData: FormData) {
-  const user = await getCurrentUser();
+  const user = await getStaffUserOrDemoFallback();
   if (!user || (user.role !== "DIRECTOR" && user.role !== "ACCOUNTANT")) return;
 
   const employeeId = String(formData.get("employeeId") || "");
@@ -470,7 +472,7 @@ export async function markStaffAttendanceAction(formData: FormData) {
 }
 
 export async function submitParentAbsenceNoticeAction(formData: FormData) {
-  const user = await getCurrentUser();
+  const user = await getParentUserOrDemoFallback();
   if (!user || user.role !== "PARENT") return;
 
   const childId = String(formData.get("childId") || "");
@@ -508,7 +510,7 @@ export async function submitParentAbsenceNoticeAction(formData: FormData) {
 }
 
 export async function reviewAbsenceNoticeAction(formData: FormData) {
-  const user = await getCurrentUser();
+  const user = await getStaffUserOrDemoFallback();
   if (!user || !canAccessModule(user.role, "attendance")) return;
 
   const noticeId = String(formData.get("noticeId") || "");
@@ -575,7 +577,7 @@ export async function reviewAbsenceNoticeAction(formData: FormData) {
 // ==========================================
 
 export async function createEmployeeAction(formData: FormData) {
-  const user = await getCurrentUser();
+  const user = await getStaffUserOrDemoFallback();
   if (!user || !canAccessModule(user.role, "staff")) return;
 
   const fullName = String(formData.get("fullName") || "").trim();
@@ -610,7 +612,7 @@ export async function createEmployeeAction(formData: FormData) {
 }
 
 export async function recalculatePayrollAction(formData: FormData) {
-  const user = await getCurrentUser();
+  const user = await getStaffUserOrDemoFallback();
   if (!user || !canAccessModule(user.role, "staff")) return;
 
   const month = String(formData.get("month") || "2026-12");
@@ -686,7 +688,7 @@ export async function recalculatePayrollAction(formData: FormData) {
 }
 
 export async function markPayrollPaidAction(formData: FormData) {
-  const user = await getCurrentUser();
+  const user = await getStaffUserOrDemoFallback();
   if (!user || !canAccessModule(user.role, "staff")) return;
 
   const payrollRunId = String(formData.get("payrollRunId") || "");
@@ -745,7 +747,7 @@ export async function markPayrollPaidAction(formData: FormData) {
 // ==========================================
 
 export async function createFinanceTxAction(formData: FormData) {
-  const user = await getCurrentUser();
+  const user = await getStaffUserOrDemoFallback();
   if (!user || !canAccessModule(user.role, "finance")) return;
 
   const type = String(formData.get("type") || "EXPENSE");
@@ -791,7 +793,7 @@ export async function createFinanceTxAction(formData: FormData) {
 }
 
 export async function reverseFinanceTxAction(formData: FormData) {
-  const user = await getCurrentUser();
+  const user = await getStaffUserOrDemoFallback();
   if (!user || !canAccessModule(user.role, "finance")) return;
 
   const txId = String(formData.get("txId") || "");
@@ -837,7 +839,7 @@ export async function reverseFinanceTxAction(formData: FormData) {
 // ==========================================
 
 export async function foodStockInAction(formData: FormData) {
-  const user = await getCurrentUser();
+  const user = await getStaffUserOrDemoFallback();
   if (!user || !canAccessModule(user.role, "inventory")) return;
 
   const foodItemId = String(formData.get("foodItemId") || "");
@@ -917,7 +919,7 @@ export async function foodStockInAction(formData: FormData) {
 }
 
 export async function foodStockOutAction(formData: FormData) {
-  const user = await getCurrentUser();
+  const user = await getStaffUserOrDemoFallback();
   if (!user || !canAccessModule(user.role, "inventory")) return;
 
   const foodItemId = String(formData.get("foodItemId") || "");
@@ -986,7 +988,7 @@ export async function foodStockOutAction(formData: FormData) {
 }
 
 export async function updateAssetCountAction(formData: FormData) {
-  const user = await getCurrentUser();
+  const user = await getStaffUserOrDemoFallback();
   if (!user || !canAccessModule(user.role, "inventory")) return;
 
   const assetId = String(formData.get("assetId") || "");
@@ -1011,7 +1013,7 @@ export async function updateAssetCountAction(formData: FormData) {
 // ==========================================
 
 export async function createClubAction(formData: FormData) {
-  const user = await getCurrentUser();
+  const user = await getStaffUserOrDemoFallback();
   if (!user || !canAccessModule(user.role, "clubs")) return;
 
   const name = String(formData.get("name") || "").trim();
@@ -1043,7 +1045,7 @@ export async function createClubAction(formData: FormData) {
 }
 
 export async function reviewClubEnrollmentAction(formData: FormData) {
-  const user = await getCurrentUser();
+  const user = await getStaffUserOrDemoFallback();
   if (!user || !canAccessModule(user.role, "clubs")) return;
 
   const enrollmentId = String(formData.get("enrollmentId") || "");
@@ -1059,7 +1061,7 @@ export async function reviewClubEnrollmentAction(formData: FormData) {
 }
 
 export async function parentClubRequestAction(formData: FormData) {
-  const user = await getCurrentUser();
+  const user = await getParentUserOrDemoFallback();
   if (!user || user.role !== "PARENT") return;
 
   const clubId = String(formData.get("clubId") || "");
@@ -1095,7 +1097,7 @@ export async function parentClubRequestAction(formData: FormData) {
 }
 
 export async function createDishAction(formData: FormData) {
-  const user = await getCurrentUser();
+  const user = await getStaffUserOrDemoFallback();
   if (!user || !canAccessModule(user.role, "menu")) return;
 
   const name = String(formData.get("name") || "").trim();
@@ -1120,7 +1122,7 @@ export async function createDishAction(formData: FormData) {
 }
 
 export async function updateMenuCellAction(formData: FormData) {
-  const user = await getCurrentUser();
+  const user = await getStaffUserOrDemoFallback();
   if (!user || !canAccessModule(user.role, "menu")) return;
 
   const menuId = String(formData.get("menuId") || "");
@@ -1148,7 +1150,7 @@ export async function updateMenuCellAction(formData: FormData) {
 }
 
 export async function togglePublishMenuAction(formData: FormData) {
-  const user = await getCurrentUser();
+  const user = await getStaffUserOrDemoFallback();
   if (!user || !canAccessModule(user.role, "menu")) return;
 
   const menuId = String(formData.get("menuId") || "");
@@ -1171,7 +1173,7 @@ export async function togglePublishMenuAction(formData: FormData) {
 // ==========================================
 
 export async function sendChatMessageAction(formData: FormData) {
-  const user = await getCurrentUser();
+  const user = (await getCurrentUser()) ?? (await getStaffUserOrDemoFallback());
   if (!user) return;
 
   const childId = String(formData.get("childId") || "");
@@ -1204,7 +1206,7 @@ export async function sendChatMessageAction(formData: FormData) {
 }
 
 export async function flagChatMessageAction(formData: FormData) {
-  const user = await getCurrentUser();
+  const user = (await getCurrentUser()) ?? (await getStaffUserOrDemoFallback());
   if (!user) return;
 
   const messageId = String(formData.get("messageId") || "");
@@ -1221,7 +1223,7 @@ export async function flagChatMessageAction(formData: FormData) {
 }
 
 export async function createAnnouncementAction(formData: FormData) {
-  const user = await getCurrentUser();
+  const user = await getStaffUserOrDemoFallback();
   if (!user || !canAccessModule(user.role, "chat")) return;
 
   const title = String(formData.get("title") || "").trim();
@@ -1269,7 +1271,7 @@ export async function createAnnouncementAction(formData: FormData) {
 }
 
 export async function uploadDemoVideoAction(formData: FormData) {
-  const user = await getCurrentUser();
+  const user = await getStaffUserOrDemoFallback();
   if (!user || !canAccessModule(user.role, "videos")) return;
 
   const title = String(formData.get("title") || "").trim();
@@ -1308,7 +1310,7 @@ export async function uploadDemoVideoAction(formData: FormData) {
 }
 
 export async function logVideoViewAction(videoId: string, watchedSeconds: number) {
-  const user = await getCurrentUser();
+  const user = (await getCurrentUser()) ?? (await getStaffUserOrDemoFallback());
   if (!user) return;
 
   await prisma.videoViewLog.create({
@@ -1326,7 +1328,7 @@ export async function logVideoViewAction(videoId: string, watchedSeconds: number
 }
 
 export async function toggleParentVideoConsentAction(formData: FormData) {
-  const user = await getCurrentUser();
+  const user = await getParentUserOrDemoFallback();
   if (!user || user.role !== "PARENT") return;
 
   const childId = String(formData.get("childId") || "");
@@ -1351,7 +1353,7 @@ export async function toggleParentVideoConsentAction(formData: FormData) {
 }
 
 export async function updateOrganizationSettingsAction(formData: FormData) {
-  const user = await getCurrentUser();
+  const user = await getStaffUserOrDemoFallback();
   if (!user || user.role !== "DIRECTOR") return;
 
   const name = String(formData.get("name") || user.organization.name).trim();

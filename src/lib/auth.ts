@@ -91,50 +91,64 @@ export function canSeeSalaries(role: string): boolean {
   return role === "DIRECTOR" || role === "ACCOUNTANT";
 }
 
-export async function getCurrentUser() {
-  const cookieStore = await cookies();
-  const uid = cookieStore.get(SESSION_COOKIE)?.value;
-  if (!uid) return null;
-
-  const user = await prisma.user.findUnique({
-    where: { id: uid },
+const userInclude = {
+  organization: true,
+  parentLinks: {
     include: {
-      organization: true,
-      parentLinks: {
+      child: {
         include: {
-          child: {
-            include: {
-              group: true,
-              tariff: true,
-              discountType: true,
-            },
-          },
+          group: true,
+          tariff: true,
+          discountType: true,
         },
       },
     },
+  },
+} as const;
+
+export async function getCurrentUser() {
+  const cookieStore = await cookies();
+  const token = cookieStore.get(SESSION_COOKIE)?.value;
+  if (!token) return null;
+
+  // Match by either id or deterministic phone number so session survives DB re-seeds & serverless deploys
+  const user = await prisma.user.findFirst({
+    where: {
+      OR: [{ id: token }, { phone: token }],
+    },
+    include: userInclude,
   });
 
   return user;
 }
 
+export async function getStaffUserOrDemoFallback() {
+  const user = await getCurrentUser();
+  if (user && user.role !== "PARENT") return user;
+
+  return prisma.user.findFirst({
+    where: { role: "DIRECTOR" },
+    include: userInclude,
+  });
+}
+
+export async function getParentUserOrDemoFallback() {
+  const user = await getCurrentUser();
+  if (user && user.role === "PARENT") return user;
+
+  return prisma.user.findFirst({
+    where: { role: "PARENT" },
+    include: userInclude,
+  });
+}
+
 export async function requireStaffUser(requiredModule?: StaffModule) {
   let user = await getCurrentUser();
 
-  // For smooth demo experience: if someone opens /app directly without cookie,
-  // auto-log them into the demo Director account if available, otherwise /login
   if (!user) {
     const demoDirector = await prisma.user.findFirst({
       where: { role: "DIRECTOR" },
-      include: {
-        organization: true,
-        parentLinks: {
-          include: {
-            child: {
-              include: { group: true, tariff: true, discountType: true },
-            },
-          },
-        },
-      },
+      include: userInclude,
     });
     if (!demoDirector) redirect("/login");
     user = demoDirector;
@@ -155,21 +169,10 @@ export async function requireParentUser() {
   let user = await getCurrentUser();
 
   if (!user || user.role !== "PARENT") {
-    // If staff clicked /portal or unauthenticated user opened /portal directly in demo,
-    // redirect to /login unless we have no session at all (auto-select demo parent if unauthenticated)
     if (!user) {
       const demoParent = await prisma.user.findFirst({
         where: { role: "PARENT" },
-        include: {
-          organization: true,
-          parentLinks: {
-            include: {
-              child: {
-                include: { group: true, tariff: true, discountType: true },
-              },
-            },
-          },
-        },
+        include: userInclude,
       });
       if (!demoParent) redirect("/login");
       user = demoParent;
